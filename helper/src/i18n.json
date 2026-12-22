@@ -1,0 +1,95 @@
+{
+  "category": {
+    "zh": "MOS 调色",
+    "en": "MOS Color"
+  },
+  "name": {
+    "zh": "mos_looks",
+    "en": "mos_looks"
+  },
+  "description": {
+    "zh": "Magic Bullet Looks 风格多阶段电影调色管线：涵盖主体（曝光/对比/色温/色调/饱和/阴影/高光）、色彩与分区（青橙分离色调/三路色轮/清晰度）、镜头光学（漫射柔光/径向色差/暗角）、胶片质感（电影 S 曲线/暗部压黑/抬黑/红晕光渗/胶片颗粒）四大模块，内置 8 套电影预设并支持 preset_json 覆盖与配套 ScriptUI 编辑面板。",
+    "en": "Multi-stage cinematic Look grading pipeline inspired by Magic Bullet Looks: Subject (Exposure/Contrast/Temp/Tint/Saturation/Shadows/Highlights), Matte & Color (Split-Tone/3-Way Wheels/Clarity), Lens (Diffusion Haze/Chromatic Aberration/Vignette), and Film (Filmic S-Curve/Crush & Fade Blacks/Halation/Film Grain), with 8 built-in presets, preset_json override, and a companion ScriptUI editor panel."
+  },
+  "groups": {
+    "主体调色": { "zh": "主体调色", "en": "Subject" },
+    "色彩与分区": { "zh": "色彩与分区", "en": "Matte & Color" },
+    "镜头光学": { "zh": "镜头光学", "en": "Lens" },
+    "胶片质感": { "zh": "胶片质感", "en": "Film" },
+    "输出": { "zh": "输出", "en": "Output" }
+  },
+  "params": {
+    "preset": {
+      "name": { "zh": "预设", "en": "Preset" },
+      "options": {
+        "zh": [
+          "自定义参数",
+          "大片青橙",
+          "赛博霓虹",
+          "跳漂白银",
+          "暖调胶片",
+          "冷峻暗调",
+          "鲜亮动漫",
+          "高对比冲击"
+        ],
+        "en": [
+          "Custom",
+          "Blockbuster Teal-Orange",
+          "Cyberpunk Neon",
+          "Bleach Bypass",
+          "Warm Film",
+          "Moody Dark",
+          "Anime Vibrant",
+          "High-Contrast Impact"
+        ]
+      }
+    },
+    "strength": { "name": { "zh": "风格强度 %", "en": "Look Strength %" } },
+    "preset_json": { "name": { "zh": "预设 JSON 覆盖", "en": "Preset JSON Override" } },
+
+    "subject_enable": { "name": { "zh": "启用主体调色", "en": "Enable Subject" } },
+    "exposure": { "name": { "zh": "曝光 (EV)", "en": "Exposure (EV)" } },
+    "contrast": { "name": { "zh": "对比度", "en": "Contrast" } },
+    "temperature": { "name": { "zh": "色温", "en": "Temperature" } },
+    "tint": { "name": { "zh": "色调", "en": "Tint" } },
+    "saturation": { "name": { "zh": "饱和度 %", "en": "Saturation %" } },
+    "shadows": { "name": { "zh": "阴影", "en": "Shadows" } },
+    "highlights": { "name": { "zh": "高光", "en": "Highlights" } },
+
+    "color_enable": { "name": { "zh": "启用色彩与分区", "en": "Enable Matte & Color" } },
+    "split_strength": { "name": { "zh": "分离色调强度 %", "en": "Split-Tone Strength %" } },
+    "split_balance": { "name": { "zh": "分离色调平衡", "en": "Split-Tone Balance" } },
+    "split_shadow_color": { "name": { "zh": "阴影着色", "en": "Shadow Tint" } },
+    "split_highlight_color": { "name": { "zh": "高光着色", "en": "Highlight Tint" } },
+    "wheel_lift": { "name": { "zh": "阴影色轮 (Lift)", "en": "Lift (Shadows)" } },
+    "wheel_gamma": { "name": { "zh": "中间调色轮 (Gamma)", "en": "Gamma (Midtones)" } },
+    "wheel_gain": { "name": { "zh": "高光色轮 (Gain)", "en": "Gain (Highlights)" } },
+    "clarity": { "name": { "zh": "清晰度 / 质感", "en": "Clarity / Pop" } },
+    "clarity_radius": { "name": { "zh": "清晰度半径 px", "en": "Clarity Radius px" } },
+
+    "lens_enable": { "name": { "zh": "启用镜头光学", "en": "Enable Lens" } },
+    "diffusion_amount": { "name": { "zh": "漫射柔光 %", "en": "Diffusion / Haze %" } },
+    "diffusion_threshold": { "name": { "zh": "漫射阈值 %", "en": "Diffusion Threshold %" } },
+    "diffusion_radius": { "name": { "zh": "漫射半径 px", "en": "Diffusion Radius px" } },
+    "ca_amount": { "name": { "zh": "径向色差", "en": "Chromatic Aberration" } },
+    "vignette_amount": { "name": { "zh": "暗角强度 %", "en": "Vignette Amount %" } },
+    "vignette_midpoint": { "name": { "zh": "暗角中点 %", "en": "Vignette Midpoint %" } },
+    "vignette_feather": { "name": { "zh": "暗角羽化 %", "en": "Vignette Feather %" } },
+    "vignette_roundness": { "name": { "zh": "暗角圆度", "en": "Vignette Roundness" } },
+    "lens_center": { "name": { "zh": "镜头中心", "en": "Lens Center" } },
+
+    "film_enable": { "name": { "zh": "启用胶片质感", "en": "Enable Film" } },
+    "filmic_curve": { "name": { "zh": "电影 S 曲线 %", "en": "Filmic S-Curve %" } },
+    "crush_blacks": { "name": { "zh": "压黑程度 %", "en": "Crush Blacks %" } },
+    "fade_blacks": { "name": { "zh": "胶片抬黑 %", "en": "Fade Blacks %" } },
+    "halation_amount": { "name": { "zh": "胶片红晕 %", "en": "Halation %" } },
+    "halation_threshold": { "name": { "zh": "红晕阈值 %", "en": "Halation Threshold %" } },
+    "halation_radius": { "name": { "zh": "红晕半径 px", "en": "Halation Radius px" } },
+    "grain_amount": { "name": { "zh": "颗粒强度 %", "en": "Film Grain %" } },
+    "grain_size": { "name": { "zh": "颗粒大小", "en": "Grain Size" } },
+    "grain_color": { "name": { "zh": "彩色颗粒 %", "en": "Grain Color %" } },
+    "grain_seed": { "name": { "zh": "颗粒种子", "en": "Grain Seed" } },
+
+    "mix": { "name": { "zh": "总体混合 %", "en": "Mix %" } }
+  }
+}

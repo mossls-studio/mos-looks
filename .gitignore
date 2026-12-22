@@ -3,6 +3,8 @@ helper/target/
 dist/
 build/
 tests/out/
+__pycache__/
+*.pyc
 models/*
 !models/.gitkeep
 *.onnx
