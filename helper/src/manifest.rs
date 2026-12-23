@@ -9,6 +9,7 @@
 use crate::engine::{
     ColorParams, FilmParams, LensParams, LookConfig, LookPreset, Params, SubjectParams,
 };
+use crate::wheels_ui;
 use serde_json::{json, Value};
 
 pub const EFFECT_ID: &str = "mos.looks";
@@ -161,6 +162,7 @@ pub fn manifest() -> Value {
             {"id": "wheel_lift", "name": "阴影色轮 (Lift)", "type": "color", "default": [0.5, 0.5, 0.5, 1.0], "group": "色彩与分区"},
             {"id": "wheel_gamma", "name": "中间调色轮 (Gamma)", "type": "color", "default": [0.5, 0.5, 0.5, 1.0], "group": "色彩与分区"},
             {"id": "wheel_gain", "name": "高光色轮 (Gain)", "type": "color", "default": [0.5, 0.5, 0.5, 1.0], "group": "色彩与分区"},
+            {"id": "color_wheels_ui", "name": "三路色轮与调色板", "type": "custom_ui", "height": 220.0, "default": wheels_ui::default_state_json(), "expanded": true, "group": "色彩与分区"},
             {"id": "clarity", "name": "清晰度 / 质感", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "色彩与分区"},
             {"id": "clarity_radius", "name": "清晰度半径 px", "type": "slider", "default": 24, "min": 2, "max": 120, "sliderMax": 80, "decimals": 1, "group": "色彩与分区"},
 
@@ -537,7 +539,7 @@ mod tests {
                         flat.push(c.as_f64().unwrap());
                     }
                 }
-                "text" | "hidden" => {}
+                "text" | "hidden" | "custom_ui" => {}
                 other => panic!("unexpected param type: {other}"),
             }
         }
@@ -596,12 +598,12 @@ mod tests {
                 "checkbox" => flat_count += 1,
                 "point" => flat_count += 2,
                 "color" => flat_count += 4,
-                "text" | "hidden" => text_count += 1,
+                "text" | "hidden" | "custom_ui" => text_count += 1,
                 other => panic!("unexpected type {other}"),
             }
         }
         assert_eq!(flat_count, FLAT_LEN);
-        assert_eq!(text_count, 1);
+        assert_eq!(text_count, 2);
     }
 
     #[test]

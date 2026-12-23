@@ -64,6 +64,7 @@
     "wheel_lift": { "name": { "zh": "阴影色轮 (Lift)", "en": "Lift (Shadows)" } },
     "wheel_gamma": { "name": { "zh": "中间调色轮 (Gamma)", "en": "Gamma (Midtones)" } },
     "wheel_gain": { "name": { "zh": "高光色轮 (Gain)", "en": "Gain (Highlights)" } },
+    "color_wheels_ui": { "name": { "zh": "三路色轮与调色板", "en": "3-Way Wheels & Palette" } },
     "clarity": { "name": { "zh": "清晰度 / 质感", "en": "Clarity / Pop" } },
     "clarity_radius": { "name": { "zh": "清晰度半径 px", "en": "Clarity Radius px" } },
 

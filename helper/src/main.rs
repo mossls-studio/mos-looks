@@ -10,6 +10,7 @@ mod blur;
 mod engine;
 mod lang;
 mod manifest;
+mod wheels_ui;
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -82,6 +83,37 @@ enum Req {
     },
     Destroy {
         instance: u64,
+    },
+    UiDraw {
+        effect: String,
+        param_id: String,
+        time: f64,
+        size: [f32; 2],
+        state: String,
+        flat: Vec<f64>,
+        #[serde(default)]
+        texts: Vec<String>,
+    },
+    UiPixels {
+        effect: String,
+        param_id: String,
+        time: f64,
+        width: u32,
+        height: u32,
+        state: String,
+        flat: Vec<f64>,
+        #[serde(default)]
+        texts: Vec<String>,
+    },
+    UiEvent {
+        effect: String,
+        param_id: String,
+        time: f64,
+        state: String,
+        event: serde_json::Value,
+        flat: Vec<f64>,
+        #[serde(default)]
+        texts: Vec<String>,
     },
     Ping,
     Shutdown,
@@ -162,7 +194,7 @@ fn main() {
                 lang::localize_manifest(&mut m);
                 host.send(json!({
                     "op": "effects",
-                    "effects": [{"manifest": m, "padding": false}],
+                    "effects": [{"manifest": m, "padding": false, "custom_ui": true}],
                     "errors": []
                 }));
             }
@@ -201,6 +233,18 @@ fn main() {
                         host.send(json!({"op": "error", "message": e}));
                     }
                 }
+            }
+            Req::UiDraw { size, state, flat, .. } => {
+                let ops = wheels_ui::draw(size, &flat, &state);
+                host.send(json!({"op": "ui_draw", "ops": ops}));
+            }
+            Req::UiPixels { width, height, flat, .. } => {
+                let rgba = wheels_ui::render_pixels(width, height, &flat).map(|b| b64_encode(&b));
+                host.send(json!({"op": "ui_pixels", "rgba": rgba}));
+            }
+            Req::UiEvent { param_id, state, event, flat, .. } => {
+                let resp = wheels_ui::handle_event(&param_id, &flat, &state, &event);
+                host.send(json!({"op": "ui_event", "response": resp}));
             }
             Req::Image { .. } | Req::Params { .. } | Req::Destroy { .. } => {}
             Req::Ping => host.send(json!({"op": "pong"})),
@@ -303,6 +347,21 @@ impl Host {
         }
         Ok(())
     }
+}
+
+fn b64_encode(input: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+    for c in input.chunks(3) {
+        let n = ((c[0] as u32) << 16)
+            | ((*c.get(1).unwrap_or(&0) as u32) << 8)
+            | (*c.get(2).unwrap_or(&0) as u32);
+        out.push(T[((n >> 18) & 63) as usize] as char);
+        out.push(T[((n >> 12) & 63) as usize] as char);
+        out.push(if c.len() > 1 { T[((n >> 6) & 63) as usize] as char } else { '=' });
+        out.push(if c.len() > 2 { T[(n & 63) as usize] as char } else { '=' });
+    }
+    out
 }
 
 fn log_line(msg: &str) {
