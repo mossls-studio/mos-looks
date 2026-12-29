@@ -90,7 +90,7 @@ fn box_rows(src: &[f32], dst: &mut [f32], w: usize, h: usize, r: usize) {
         dst[..w * h].copy_from_slice(&src[..w * h]);
         return;
     }
-    let threads = threads_for(h);
+    let threads = if w * h <= 45_000 { 1 } else { threads_for(h) };
     if threads <= 1 || h < 96 {
         for y in 0..h {
             row_box(
@@ -171,7 +171,28 @@ pub fn downsample_plane(src: &[f32], w: usize, h: usize, k: usize) -> (Vec<f32>,
     let dw = (w / k).max(1);
     let dh = (h / k).max(1);
     let mut dst = vec![0.0f32; dw * dh];
-    let threads = threads_for(dh);
+    let threads = if w * h <= 45_000 { 1 } else { threads_for(dh) };
+    if threads <= 1 {
+        for dy in 0..dh {
+            let sy0 = (dy * k).min(h - 1);
+            let sy1 = (sy0 + k).min(h);
+            let yc = (sy1 - sy0).max(1);
+            for dx in 0..dw {
+                let sx0 = (dx * k).min(w - 1);
+                let sx1 = (sx0 + k).min(w);
+                let xc = (sx1 - sx0).max(1);
+                let mut sum = 0.0f32;
+                for sy in sy0..sy1 {
+                    let base = sy * w;
+                    for sx in sx0..sx1 {
+                        sum += src[base + sx];
+                    }
+                }
+                dst[dy * dw + dx] = sum / (xc * yc) as f32;
+            }
+        }
+        return (dst, dw, dh);
+    }
     let chunk = dh.div_ceil(threads);
     thread::scope(|scope| {
         for (ci, out_rows) in dst.chunks_mut(chunk * dw).enumerate() {
@@ -213,7 +234,11 @@ pub fn blur_plane_downsampled(
     if w == 0 || h == 0 || sigma <= 0.1 {
         return src.to_vec();
     }
-    let k = ((sigma / 2.2) as usize).clamp(1, 8).min(w).min(h);
+    let k = if sigma >= 18.0 {
+        ((sigma / 2.2) as usize).clamp(4, 12).min(w).min(h)
+    } else {
+        ((sigma / 2.2) as usize).clamp(1, 8).min(w).min(h)
+    };
     if k <= 1 {
         return blur_plane(src, w, h, sigma, passes);
     }
@@ -238,7 +263,27 @@ pub fn upsample_plane(src: &[f32], sw: usize, sh: usize, dw: usize, dh: usize) -
         })
         .collect();
     let dy_scale = sh as f32 / dh as f32;
-    let threads = threads_for(dh);
+    let threads = if dw * dh <= 45_000 { 1 } else { threads_for(dh) };
+    if threads <= 1 {
+        for y in 0..dh {
+            let fy = ((y as f32 + 0.5) * dy_scale - 0.5).max(0.0);
+            let iy0 = (fy.floor() as usize).min(sh - 1);
+            let iy1 = (iy0 + 1).min(sh - 1);
+            let wy = fy - iy0 as f32;
+            let wy0 = 1.0 - wy;
+            let r0 = iy0 * sw;
+            let r1 = iy1 * sw;
+            let dst_row = &mut dst[y * dw..(y + 1) * dw];
+            for x in 0..dw {
+                let (ix0, ix1, wx) = xs[x];
+                let wx0 = 1.0 - wx;
+                let v0 = src[r0 + ix0] * wx0 + src[r0 + ix1] * wx;
+                let v1 = src[r1 + ix0] * wx0 + src[r1 + ix1] * wx;
+                dst_row[x] = v0 * wy0 + v1 * wy;
+            }
+        }
+        return dst;
+    }
     let chunk = dh.div_ceil(threads);
     thread::scope(|scope| {
         for (ci, out_rows) in dst.chunks_mut(chunk * dw).enumerate() {
@@ -290,8 +335,24 @@ pub fn bloom_planar_rgb(
     let k_core = ((sigma_core / 2.2) as usize).clamp(1, 6).min(w).min(h);
     let k_wide = ((sigma_wide / 2.4) as usize).clamp(2, 10).min(w).min(h);
 
-    let (cr, cg, cb) = blur_rgb_down(r, g, b, w, h, sigma_core, k_core);
-    let (wr, wg, wb) = blur_rgb_down(r, g, b, w, h, sigma_wide, k_wide);
+    let (cr, cg, cb) = if n <= 45_000 {
+        (
+            blur_single_k(r, w, h, sigma_core, k_core),
+            blur_single_k(g, w, h, sigma_core, k_core),
+            blur_single_k(b, w, h, sigma_core, k_core),
+        )
+    } else {
+        blur_rgb_down(r, g, b, w, h, sigma_core, k_core)
+    };
+    let (wr, wg, wb) = if n <= 45_000 {
+        (
+            blur_single_k(r, w, h, sigma_wide, k_wide),
+            blur_single_k(g, w, h, sigma_wide, k_wide),
+            blur_single_k(b, w, h, sigma_wide, k_wide),
+        )
+    } else {
+        blur_rgb_down(r, g, b, w, h, sigma_wide, k_wide)
+    };
 
     let mut out_r = vec![0.0f32; n];
     let mut out_g = vec![0.0f32; n];
@@ -332,4 +393,41 @@ fn blur_single_k(src: &[f32], w: usize, h: usize, sigma: f32, k: usize) -> Vec<f
     let (ds, dw, dh) = downsample_plane(src, w, h, k);
     let bl = blur_plane(&ds, dw, dh, sigma / k as f32, 2);
     upsample_plane(&bl, dw, dh, w, h)
+}
+
+/// Fast 3-pass horizontal-only box blur approximating an anamorphic lens streak.
+pub fn blur_horizontal_plane(src: &[f32], w: usize, h: usize, radius: usize) -> Vec<f32> {
+    if w == 0 || h == 0 || radius == 0 {
+        return src.to_vec();
+    }
+    let r = radius.min(w.saturating_sub(1));
+    let mut a = src.to_vec();
+    let mut b = vec![0.0f32; w * h];
+    let passes = [r, (r * 3 / 4).max(1), (r / 2).max(1)];
+    for &pr in &passes {
+        if w * h <= 45_000 {
+            for y in 0..h {
+                let off = y * w;
+                row_box(&a[off..off + w], &mut b[off..off + w], w, pr);
+            }
+        } else {
+            let threads = threads_for(h);
+            let chunk = h.div_ceil(threads);
+            let a_ref = &a;
+            thread::scope(|scope| {
+                for (ci, dst_chunk) in b.chunks_mut(chunk * w).enumerate() {
+                    let y0 = ci * chunk;
+                    let rows = dst_chunk.len() / w;
+                    scope.spawn(move || {
+                        for ry in 0..rows {
+                            let off = (y0 + ry) * w;
+                            row_box(&a_ref[off..off + w], &mut dst_chunk[ry * w..(ry + 1) * w], w, pr);
+                        }
+                    });
+                }
+            });
+        }
+        std::mem::swap(&mut a, &mut b);
+    }
+    a
 }

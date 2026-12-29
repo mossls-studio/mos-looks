@@ -95,10 +95,84 @@ pub const I_GRAIN_SEED: usize = 56;
 
 pub const I_MIX: usize = 57;
 
+// Appended LooksBuilder v2 tools (indices 58..69; existing 0..57 unchanged).
+pub const I_MOJO_STRENGTH: usize = 58;
+pub const I_SAT_BY_LUM_SHADOW: usize = 59;
+pub const I_SAT_BY_LUM_HIGH: usize = 60;
+pub const I_ANAMORPHIC_FLARE: usize = 61;
+pub const I_ANAMORPHIC_COLOR_R: usize = 62;
 #[allow(dead_code)]
-pub const FLAT_LEN: usize = 58;
+pub const I_ANAMORPHIC_COLOR_G: usize = 63;
+#[allow(dead_code)]
+pub const I_ANAMORPHIC_COLOR_B: usize = 64;
+#[allow(dead_code)]
+pub const I_ANAMORPHIC_COLOR_A: usize = 65;
+pub const I_HAZE_AMOUNT: usize = 66;
+pub const I_TONE_BLACK: usize = 67;
+pub const I_TONE_MID: usize = 68;
+pub const I_TONE_WHITE: usize = 69;
+
+pub const FLAT_LEN: usize = 70;
 
 pub const T_PRESET_JSON: usize = 0;
+
+/// Neutral default values for all 70 internal `mos_looks` slots (stored inside the
+/// `color_wheels_ui` state JSON rather than exposed as Effect Controls rows).
+#[allow(dead_code)]
+pub fn default_internal_flat() -> Vec<f64> {
+    let mut f = vec![0.0_f64; FLAT_LEN];
+    f[I_PRESET] = 0.0;
+    f[I_STRENGTH] = 100.0;
+
+    // Stage 1: Subject
+    f[I_SUBJECT_ENABLE] = 1.0;
+    f[I_SATURATION] = 100.0;
+
+    // Stage 2: Matte & Color
+    f[I_COLOR_ENABLE] = 1.0;
+    f[I_SPLIT_SHADOW_R] = 0.12;
+    f[I_SPLIT_SHADOW_G] = 0.48;
+    f[I_SPLIT_SHADOW_B] = 0.56;
+    f[I_SPLIT_SHADOW_A] = 1.0;
+    f[I_SPLIT_HIGHLIGHT_R] = 0.98;
+    f[I_SPLIT_HIGHLIGHT_G] = 0.62;
+    f[I_SPLIT_HIGHLIGHT_B] = 0.28;
+    f[I_SPLIT_HIGHLIGHT_A] = 1.0;
+    for r in [I_WHEEL_LIFT_R, I_WHEEL_GAMMA_R, I_WHEEL_GAIN_R] {
+        f[r] = 0.5;
+        f[r + 1] = 0.5;
+        f[r + 2] = 0.5;
+        f[r + 3] = 1.0;
+    }
+    f[I_CLARITY_RADIUS] = 24.0;
+
+    // Stage 3: Lens
+    f[I_LENS_ENABLE] = 1.0;
+    f[I_DIFFUSION_THRESHOLD] = 62.0;
+    f[I_DIFFUSION_RADIUS] = 28.0;
+    f[I_VIGNETTE_MIDPOINT] = 50.0;
+    f[I_VIGNETTE_FEATHER] = 55.0;
+    // Non-finite sentinel lets parse_params use the live layer center at any resolution.
+    f[I_LENS_CENTER_X] = f64::NAN;
+    f[I_LENS_CENTER_Y] = f64::NAN;
+
+    // Stage 4: Film
+    f[I_FILM_ENABLE] = 1.0;
+    f[I_HALATION_THRESHOLD] = 72.0;
+    f[I_HALATION_RADIUS] = 22.0;
+    f[I_GRAIN_SIZE] = 1.3;
+    f[I_GRAIN_COLOR] = 25.0;
+
+    // Output
+    f[I_MIX] = 100.0;
+
+    // LooksBuilder v2 tools
+    f[I_ANAMORPHIC_COLOR_R] = 0.28;
+    f[I_ANAMORPHIC_COLOR_G] = 0.64;
+    f[I_ANAMORPHIC_COLOR_B] = 1.0;
+    f[I_ANAMORPHIC_COLOR_A] = 1.0;
+    f
+}
 
 pub fn manifest() -> Value {
     json!({
@@ -106,93 +180,21 @@ pub fn manifest() -> Value {
         "id": EFFECT_ID,
         "name": "mos_looks",
         "category": "MOS 调色",
-        "version": "1.0.0",
+        "version": "5.1.0",
         "author": "MOSSLS",
-        "description": "Magic Bullet Looks 风格多阶段电影调色管线：涵盖主体（曝光/对比/色温/色调/饱和/阴影/高光）、色彩与分区（青橙分离色调/三路色轮/清晰度）、镜头光学（漫射柔光/径向色差/暗角）、胶片质感（电影 S 曲线/暗部压黑/抬黑/红晕光渗/胶片颗粒）四大模块，内置 8 套电影预设并支持 preset_json 覆盖与配套 ScriptUI 编辑面板。",
+        "description": "Magic Bullet Looks 风格独立调色工作室：MOSSLS × M3 Expressive 零描边动效界面，支持原生独立 GPU 窗口（实时真实画面、折叠分组预设库、每项工具与工具链实时效果缩略图预览、肩并肩三路色轮、交互曲线与 GPU 示波器）；兼容旧版宿主 1024×640 等比弹窗。",
         "params": [
-            // Top-level preset controls
             {
-                "id": "preset",
-                "name": "预设",
-                "type": "popup",
-                "options": [
-                    "自定义参数",
-                    "大片青橙",
-                    "赛博霓虹",
-                    "跳漂白银",
-                    "暖调胶片",
-                    "冷峻暗调",
-                    "鲜亮动漫",
-                    "高对比冲击"
-                ],
-                "default": 0
-            },
-            {
-                "id": "strength",
-                "name": "风格强度 %",
-                "type": "slider",
-                "default": 100,
-                "min": 0,
-                "max": 100,
-                "decimals": 1
-            },
-            {
-                "id": "preset_json",
-                "name": "预设 JSON 覆盖",
-                "type": "text",
-                "default": ""
-            },
-
-            // Stage 1: Subject
-            {"id": "subject_enable", "name": "启用主体调色", "type": "checkbox", "default": true, "group": "主体调色"},
-            {"id": "exposure", "name": "曝光 (EV)", "type": "slider", "default": 0, "min": -5, "max": 5, "sliderMin": -3, "sliderMax": 3, "decimals": 2, "group": "主体调色"},
-            {"id": "contrast", "name": "对比度", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "主体调色"},
-            {"id": "temperature", "name": "色温", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "主体调色"},
-            {"id": "tint", "name": "色调", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "主体调色"},
-            {"id": "saturation", "name": "饱和度 %", "type": "slider", "default": 100, "min": 0, "max": 200, "decimals": 1, "group": "主体调色"},
-            {"id": "shadows", "name": "阴影", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "主体调色"},
-            {"id": "highlights", "name": "高光", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "主体调色"},
-
-            // Stage 2: Matte & Color
-            {"id": "color_enable", "name": "启用色彩与分区", "type": "checkbox", "default": true, "group": "色彩与分区"},
-            {"id": "split_strength", "name": "分离色调强度 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "色彩与分区"},
-            {"id": "split_balance", "name": "分离色调平衡", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "色彩与分区"},
-            {"id": "split_shadow_color", "name": "阴影着色", "type": "color", "default": [0.12, 0.48, 0.56, 1.0], "group": "色彩与分区"},
-            {"id": "split_highlight_color", "name": "高光着色", "type": "color", "default": [0.98, 0.62, 0.28, 1.0], "group": "色彩与分区"},
-            {"id": "wheel_lift", "name": "阴影色轮 (Lift)", "type": "color", "default": [0.5, 0.5, 0.5, 1.0], "group": "色彩与分区"},
-            {"id": "wheel_gamma", "name": "中间调色轮 (Gamma)", "type": "color", "default": [0.5, 0.5, 0.5, 1.0], "group": "色彩与分区"},
-            {"id": "wheel_gain", "name": "高光色轮 (Gain)", "type": "color", "default": [0.5, 0.5, 0.5, 1.0], "group": "色彩与分区"},
-            {"id": "color_wheels_ui", "name": "三路色轮与调色板", "type": "custom_ui", "height": 220.0, "default": wheels_ui::default_state_json(), "expanded": true, "group": "色彩与分区"},
-            {"id": "clarity", "name": "清晰度 / 质感", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "色彩与分区"},
-            {"id": "clarity_radius", "name": "清晰度半径 px", "type": "slider", "default": 24, "min": 2, "max": 120, "sliderMax": 80, "decimals": 1, "group": "色彩与分区"},
-
-            // Stage 3: Lens
-            {"id": "lens_enable", "name": "启用镜头光学", "type": "checkbox", "default": true, "group": "镜头光学"},
-            {"id": "diffusion_amount", "name": "漫射柔光 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "镜头光学"},
-            {"id": "diffusion_threshold", "name": "漫射阈值 %", "type": "slider", "default": 62, "min": 0, "max": 100, "decimals": 1, "group": "镜头光学"},
-            {"id": "diffusion_radius", "name": "漫射半径 px", "type": "slider", "default": 28, "min": 2, "max": 160, "sliderMax": 100, "decimals": 1, "group": "镜头光学"},
-            {"id": "ca_amount", "name": "径向色差", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "镜头光学"},
-            {"id": "vignette_amount", "name": "暗角强度 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "镜头光学"},
-            {"id": "vignette_midpoint", "name": "暗角中点 %", "type": "slider", "default": 50, "min": 0, "max": 100, "decimals": 1, "group": "镜头光学"},
-            {"id": "vignette_feather", "name": "暗角羽化 %", "type": "slider", "default": 55, "min": 0, "max": 100, "decimals": 1, "group": "镜头光学"},
-            {"id": "vignette_roundness", "name": "暗角圆度", "type": "slider", "default": 0, "min": -100, "max": 100, "decimals": 1, "group": "镜头光学"},
-            {"id": "lens_center", "name": "镜头中心", "type": "point", "default": [0.5, 0.5], "group": "镜头光学"},
-
-            // Stage 4: Film
-            {"id": "film_enable", "name": "启用胶片质感", "type": "checkbox", "default": true, "group": "胶片质感"},
-            {"id": "filmic_curve", "name": "电影 S 曲线 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "胶片质感"},
-            {"id": "crush_blacks", "name": "压黑程度 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "胶片质感"},
-            {"id": "fade_blacks", "name": "胶片抬黑 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "胶片质感"},
-            {"id": "halation_amount", "name": "胶片红晕 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "胶片质感"},
-            {"id": "halation_threshold", "name": "红晕阈值 %", "type": "slider", "default": 72, "min": 0, "max": 100, "decimals": 1, "group": "胶片质感"},
-            {"id": "halation_radius", "name": "红晕半径 px", "type": "slider", "default": 22, "min": 2, "max": 140, "sliderMax": 80, "decimals": 1, "group": "胶片质感"},
-            {"id": "grain_amount", "name": "颗粒强度 %", "type": "slider", "default": 0, "min": 0, "max": 100, "decimals": 1, "group": "胶片质感"},
-            {"id": "grain_size", "name": "颗粒大小", "type": "slider", "default": 1.3, "min": 0.5, "max": 4.0, "decimals": 2, "group": "胶片质感"},
-            {"id": "grain_color", "name": "彩色颗粒 %", "type": "slider", "default": 25, "min": 0, "max": 100, "decimals": 1, "group": "胶片质感"},
-            {"id": "grain_seed", "name": "颗粒种子", "type": "slider", "default": 0, "min": 0, "max": 9999, "sliderMax": 100, "decimals": 0, "integer": true, "group": "胶片质感"},
-
-            // Output
-            {"id": "mix", "name": "总体混合 %", "type": "slider", "default": 100, "min": 0, "max": 100, "decimals": 1, "group": "输出"}
+                "id": "color_wheels_ui",
+                "name": "Looks 工作室",
+                "type": "customui",
+                "height": 74.0,
+                "default": wheels_ui::default_state_json(),
+                "expanded": true,
+                "popout": false,
+                "popoutSize": [1024.0, 640.0],
+                "externalEditor": true
+            }
         ]
     })
 }
@@ -253,6 +255,9 @@ fn slider_config(flat: &[f64]) -> LookConfig {
             wheel_gain: rgb_at(flat, I_WHEEL_GAIN_R, [0.5, 0.5, 0.5]),
             clarity: f_at(flat, I_CLARITY, 0.0).clamp(-100.0, 100.0),
             clarity_radius: f_at(flat, I_CLARITY_RADIUS, 24.0).clamp(2.0, 120.0),
+            mojo_strength: f_at(flat, I_MOJO_STRENGTH, 0.0).clamp(0.0, 100.0),
+            sat_by_lum_shadow: f_at(flat, I_SAT_BY_LUM_SHADOW, 0.0).clamp(-100.0, 100.0),
+            sat_by_lum_high: f_at(flat, I_SAT_BY_LUM_HIGH, 0.0).clamp(-100.0, 100.0),
         },
         lens: LensParams {
             enabled: b_at(flat, I_LENS_ENABLE, true),
@@ -265,6 +270,9 @@ fn slider_config(flat: &[f64]) -> LookConfig {
             vignette_feather: f_at(flat, I_VIGNETTE_FEATHER, 55.0).clamp(0.0, 100.0),
             vignette_roundness: f_at(flat, I_VIGNETTE_ROUNDNESS, 0.0).clamp(-100.0, 100.0),
             center: [0.5, 0.5],
+            anamorphic_flare: f_at(flat, I_ANAMORPHIC_FLARE, 0.0).clamp(0.0, 100.0),
+            anamorphic_color: rgb_at(flat, I_ANAMORPHIC_COLOR_R, LensParams::DEFAULT_FLARE_COLOR),
+            haze_amount: f_at(flat, I_HAZE_AMOUNT, 0.0).clamp(0.0, 100.0),
         },
         film: FilmParams {
             enabled: b_at(flat, I_FILM_ENABLE, true),
@@ -278,16 +286,20 @@ fn slider_config(flat: &[f64]) -> LookConfig {
             grain_size: f_at(flat, I_GRAIN_SIZE, 1.3).clamp(0.5, 4.0),
             grain_color: f_at(flat, I_GRAIN_COLOR, 25.0).clamp(0.0, 100.0),
             grain_seed: f_at(flat, I_GRAIN_SEED, 0.0).round().clamp(0.0, 9999.0) as u32,
+            tone_black: f_at(flat, I_TONE_BLACK, 0.0).clamp(-50.0, 50.0),
+            tone_mid: f_at(flat, I_TONE_MID, 0.0).clamp(-50.0, 50.0),
+            tone_white: f_at(flat, I_TONE_WHITE, 0.0).clamp(-50.0, 50.0),
+            custom_curve_lut: None,
         },
     }
 }
 
 fn preset_from_json_value(v: &Value) -> Option<LookPreset> {
     if let Some(n) = v.as_i64() {
-        return Some(LookPreset::from_index(n.clamp(0, 7) as i32));
+        return Some(LookPreset::from_index(n.clamp(0, 15) as i32));
     }
     if let Some(f) = v.as_f64().filter(|x| x.is_finite()) {
-        return Some(LookPreset::from_index(f.round().clamp(0.0, 7.0) as i32));
+        return Some(LookPreset::from_index(f.round().clamp(0.0, 15.0) as i32));
     }
     let s = v.as_str()?.trim().to_ascii_lowercase();
     match s.as_str() {
@@ -523,26 +535,9 @@ mod tests {
     use super::*;
 
     fn default_flat(w: f64, h: f64) -> Vec<f64> {
-        let mut flat = Vec::with_capacity(FLAT_LEN);
-        let m = manifest();
-        for p in m["params"].as_array().unwrap() {
-            match p["type"].as_str().unwrap() {
-                "slider" | "angle" | "popup" => flat.push(p["default"].as_f64().unwrap()),
-                "checkbox" => flat.push(if p["default"].as_bool().unwrap() { 1.0 } else { 0.0 }),
-                "point" => {
-                    let arr = p["default"].as_array().unwrap();
-                    flat.push(arr[0].as_f64().unwrap() * w);
-                    flat.push(arr[1].as_f64().unwrap() * h);
-                }
-                "color" => {
-                    for c in p["default"].as_array().unwrap() {
-                        flat.push(c.as_f64().unwrap());
-                    }
-                }
-                "text" | "hidden" | "custom_ui" => {}
-                other => panic!("unexpected param type: {other}"),
-            }
-        }
+        let mut flat = default_internal_flat();
+        flat[I_LENS_CENTER_X] = 0.5 * w;
+        flat[I_LENS_CENTER_Y] = 0.5 * h;
         flat
     }
 
@@ -553,57 +548,16 @@ mod tests {
         assert_eq!(m["id"], EFFECT_ID);
 
         let params = m["params"].as_array().unwrap();
+        assert_eq!(params.len(), 1, "mos_looks should expose only the single studio launcher");
+        let p = &params[0];
+        assert_eq!(p["id"], "color_wheels_ui");
+        assert_eq!(p["type"], "customui");
+        assert_eq!(p["popout"], false);
+        assert_eq!(p["externalEditor"], true);
         let i18n: Value = serde_json::from_str(include_str!("i18n.json")).unwrap();
-        let groups = i18n["groups"].as_object().unwrap();
-        let iparams = i18n["params"].as_object().unwrap();
-
-        let mut flat_count = 0usize;
-        let mut text_count = 0usize;
-        let mut seen = std::collections::HashSet::new();
-        for p in params {
-            let id = p["id"].as_str().unwrap();
-            assert!(seen.insert(id), "duplicate param id: {id}");
-            let entry = iparams.get(id).unwrap_or_else(|| panic!("missing i18n for {id}"));
-            assert!(entry["name"]["zh"].is_string() && entry["name"]["en"].is_string());
-
-            if let Some(g) = p.get("group").and_then(|v| v.as_str()) {
-                let ge = groups.get(g).unwrap_or_else(|| panic!("missing i18n group: {g}"));
-                assert!(ge["zh"].is_string() && ge["en"].is_string());
-            }
-
-            match p["type"].as_str().unwrap() {
-                "slider" => {
-                    let def = p["default"].as_f64().unwrap();
-                    let min = p["min"].as_f64().unwrap();
-                    let max = p["max"].as_f64().unwrap();
-                    assert!(min <= def && def <= max, "bad slider range for {id}");
-                    if let (Some(smin), Some(smax)) = (
-                        p.get("sliderMin").and_then(|v| v.as_f64()),
-                        p.get("sliderMax").and_then(|v| v.as_f64()),
-                    ) {
-                        assert!(smin <= smax, "bad sliderMin/Max for {id}");
-                    }
-                    flat_count += 1;
-                }
-                "popup" => {
-                    let opts = p["options"].as_array().unwrap();
-                    let def = p["default"].as_u64().unwrap() as usize;
-                    assert!(def < opts.len(), "bad popup default for {id}");
-                    let zh = entry["options"]["zh"].as_array().unwrap();
-                    let en = entry["options"]["en"].as_array().unwrap();
-                    assert_eq!(opts.len(), zh.len(), "zh popup len mismatch for {id}");
-                    assert_eq!(opts.len(), en.len(), "en popup len mismatch for {id}");
-                    flat_count += 1;
-                }
-                "checkbox" => flat_count += 1,
-                "point" => flat_count += 2,
-                "color" => flat_count += 4,
-                "text" | "hidden" | "custom_ui" => text_count += 1,
-                other => panic!("unexpected type {other}"),
-            }
-        }
-        assert_eq!(flat_count, FLAT_LEN);
-        assert_eq!(text_count, 2);
+        let entry = i18n["params"].get("color_wheels_ui").expect("missing i18n for color_wheels_ui");
+        assert!(entry["name"]["zh"].is_string() && entry["name"]["en"].is_string());
+        assert_eq!(default_internal_flat().len(), FLAT_LEN);
     }
 
     #[test]

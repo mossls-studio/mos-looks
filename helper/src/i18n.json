@@ -30,7 +30,15 @@
           "暖调胶片",
           "冷峻暗调",
           "鲜亮动漫",
-          "高对比冲击"
+          "高对比冲击",
+          "柯达 2383",
+          "富士 Eterna",
+          "日系清透",
+          "港风霓虹",
+          "黑白诺瓦",
+          "黄金时刻",
+          "科幻宽银幕",
+          "复古怀旧"
         ],
         "en": [
           "Custom",
@@ -40,7 +48,15 @@
           "Warm Film",
           "Moody Dark",
           "Anime Vibrant",
-          "High-Contrast Impact"
+          "High-Contrast Impact",
+          "Kodak 2383",
+          "Fuji Eterna",
+          "Japanese Airy",
+          "Hong Kong Neon",
+          "Noir B&W",
+          "Golden Hour",
+          "Sci-Fi Anamorphic",
+          "Retro Vintage"
         ]
       }
     },
@@ -64,7 +80,7 @@
     "wheel_lift": { "name": { "zh": "阴影色轮 (Lift)", "en": "Lift (Shadows)" } },
     "wheel_gamma": { "name": { "zh": "中间调色轮 (Gamma)", "en": "Gamma (Midtones)" } },
     "wheel_gain": { "name": { "zh": "高光色轮 (Gain)", "en": "Gain (Highlights)" } },
-    "color_wheels_ui": { "name": { "zh": "三路色轮与调色板", "en": "3-Way Wheels & Palette" } },
+    "color_wheels_ui": { "name": { "zh": "Looks 工作室", "en": "Looks Studio" } },
     "clarity": { "name": { "zh": "清晰度 / 质感", "en": "Clarity / Pop" } },
     "clarity_radius": { "name": { "zh": "清晰度半径 px", "en": "Clarity Radius px" } },
 
@@ -91,6 +107,15 @@
     "grain_color": { "name": { "zh": "彩色颗粒 %", "en": "Grain Color %" } },
     "grain_seed": { "name": { "zh": "颗粒种子", "en": "Grain Seed" } },
 
-    "mix": { "name": { "zh": "总体混合 %", "en": "Mix %" } }
+    "mix": { "name": { "zh": "总体混合 %", "en": "Mix %" } },
+    "mojo_strength": { "name": { "zh": "Mojo 青橙保护 %", "en": "Mojo Skin Protect %" } },
+    "sat_by_lum_shadow": { "name": { "zh": "暗部饱和度 (Sat/Lum)", "en": "Shadow Sat (Sat/Lum)" } },
+    "sat_by_lum_high": { "name": { "zh": "高光饱和度 (Sat/Lum)", "en": "Highlight Sat (Sat/Lum)" } },
+    "anamorphic_flare": { "name": { "zh": "宽银幕拉丝 %", "en": "Anamorphic Flare %" } },
+    "anamorphic_color": { "name": { "zh": "拉丝颜色", "en": "Flare Color" } },
+    "haze_amount": { "name": { "zh": "大气雾化 Haze %", "en": "Atmospheric Haze %" } },
+    "tone_black": { "name": { "zh": "曲线暗部", "en": "Tone Curve Blacks" } },
+    "tone_mid": { "name": { "zh": "曲线中灰", "en": "Tone Curve Midtones" } },
+    "tone_white": { "name": { "zh": "曲线高光", "en": "Tone Curve Whites" } }
   }
 }
